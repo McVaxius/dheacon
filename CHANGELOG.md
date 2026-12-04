@@ -1,3 +1,7 @@
+## 2026-12-04 - DTR commands (3.0.0.19)
+
+- **Added DTR commands.** Use `/dheacon dtron` or `/dheacon dtroff` to show or hide this plugin's server info bar entry.
+
 2026-11-28 - 3.0.0.17 - On-demand interface resources
 
 - Load window fonts and supported backdrop resources when a window needs them and release them when the last window closes.

@@ -144,6 +144,14 @@ public sealed class Plugin : IDalamudPlugin
     {
         if (Appearance.TryApplyCommand(arguments)) return;
         var trimmed = arguments.Trim();
+        if (trimmed.Equals("dtron", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("dtroff", StringComparison.OrdinalIgnoreCase))
+        {
+            Configuration.DtrBarEnabled = trimmed.Equals("dtron", StringComparison.OrdinalIgnoreCase);
+            Configuration.Save();
+            UpdateDtrBar();
+            return;
+        }
         if (string.IsNullOrWhiteSpace(trimmed))
         {
             ToggleMainUi();
