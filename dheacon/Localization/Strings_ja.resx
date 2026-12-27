@@ -2272,4 +2272,5 @@
   <data name="Pause backdrop for screenshots" xml:space="preserve"><value>スクリーンショット用に背景を一時停止</value></data>
   <data name="Highlight contrast" xml:space="preserve"><value>ハイライトのコントラスト</value></data>
   <data name="Makes controls and selection states more distinct." xml:space="preserve"><value>コントロールや選択状態をより見分けやすくします。</value></data>
+  <data name="Piper runtime and last pitch shift" xml:space="preserve"><value>Piper ランタイムと前回のピッチ変更</value></data>
 </root>

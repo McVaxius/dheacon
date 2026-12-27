@@ -2272,4 +2272,5 @@ Kaynak: {1}</value>
   <data name="Pause backdrop for screenshots" xml:space="preserve"><value>Ekran görüntüleri için arka planı duraklat</value></data>
   <data name="Highlight contrast" xml:space="preserve"><value>Vurgu kontrastı</value></data>
   <data name="Makes controls and selection states more distinct." xml:space="preserve"><value>Denetimlerin ve seçim durumlarının daha belirgin görünmesini sağlar.</value></data>
+  <data name="Piper runtime and last pitch shift" xml:space="preserve"><value>Piper çalışma zamanı ve son perde değişimi</value></data>
 </root>

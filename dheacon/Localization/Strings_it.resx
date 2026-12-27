@@ -2272,4 +2272,5 @@ Origine: {1}</value>
   <data name="Pause backdrop for screenshots" xml:space="preserve"><value>Metti in pausa lo sfondo per gli screenshot</value></data>
   <data name="Highlight contrast" xml:space="preserve"><value>Contrasto dell'evidenziazione</value></data>
   <data name="Makes controls and selection states more distinct." xml:space="preserve"><value>Rende più distinguibili i controlli e gli stati di selezione.</value></data>
+  <data name="Piper runtime and last pitch shift" xml:space="preserve"><value>Runtime Piper e ultima variazione di tono</value></data>
 </root>

@@ -1,3 +1,7 @@
+2026-12-26 - 3.0.0.21 - Speech controls and Mini
+
+- **Updated Main and Mini.** Speech status and playback controls are closer together, with a slim status layout in narrower windows.
+
 ## 2026-12-04 - DTR commands (3.0.0.19)
 
 - **Added DTR commands.** Use `/dheacon dtron` or `/dheacon dtroff` to show or hide this plugin's server info bar entry.

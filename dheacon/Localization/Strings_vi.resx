@@ -2272,4 +2272,5 @@ Nguồn: {1}</value>
   <data name="Pause backdrop for screenshots" xml:space="preserve"><value>Tạm dừng nền để chụp ảnh màn hình</value></data>
   <data name="Highlight contrast" xml:space="preserve"><value>Độ tương phản khi làm nổi bật</value></data>
   <data name="Makes controls and selection states more distinct." xml:space="preserve"><value>Làm cho các thành phần điều khiển và trạng thái chọn dễ phân biệt hơn.</value></data>
+  <data name="Piper runtime and last pitch shift" xml:space="preserve"><value>Môi trường Piper và lần chỉnh cao độ gần nhất</value></data>
 </root>

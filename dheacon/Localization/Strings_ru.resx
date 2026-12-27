@@ -2272,4 +2272,5 @@
   <data name="Pause backdrop for screenshots" xml:space="preserve"><value>Приостановить обновление фона для снимков экрана</value></data>
   <data name="Highlight contrast" xml:space="preserve"><value>Контраст выделения</value></data>
   <data name="Makes controls and selection states more distinct." xml:space="preserve"><value>Делает элементы управления и состояния выделения более заметными.</value></data>
+  <data name="Piper runtime and last pitch shift" xml:space="preserve"><value>Среда Piper и последнее изменение высоты тона</value></data>
 </root>

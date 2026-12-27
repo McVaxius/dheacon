@@ -13,16 +13,7 @@ internal static class DheaconPresentation
     internal static Dalamud.Interface.Textures.TextureWraps.IDalamudTextureWrap? OriginalIcon
         => Plugin.TextureProvider.GetFromManifestResource(typeof(Plugin).Assembly, "Dheacon.images.icon.png").GetWrapOrDefault();
 
-    internal static void DrawPluginIcon(ImDrawListPtr drawList, Vector2 min, Vector2 max)
-    {
-        var texture = OriginalIcon;
-        if (texture is not null)
-            MaterialCanvas.DrawImage(drawList, texture.Handle, new Vector2(texture.Width, texture.Height), min, max);
-    }
-
-    // Approved regular: 1046×892 content envelope, 14px gaps, 37% preset pane,
-    // 558px body and 122px status cards. Compact: 982×704, 10px gaps,
-    // 35% preset pane, 436px body and 94px status strip. Native chrome is host-owned.
+    // Main reference: 712px content, 262px presets, 9px gap, 284px workspace and 58px status.
     internal const uint ReferenceAccent = 0xB98DEB;
     internal static readonly float[] FontSizes = [16, 16, 36, 24, 28];
     internal static readonly MaterialFontWeight[] FontWeights =
@@ -32,8 +23,9 @@ internal static class DheaconPresentation
     ];
     internal static float AtlasHeight(UiFontRole role) => FontSizes[(int)role] * 4 / 3;
     internal static bool Compact => MaterialTheme.Current.Density == MaterialDensity.Compact;
-    internal static float HeaderHeight => Compact ? 95 : 110;
-    internal static float Gap => Compact ? 10 : 14;
+    internal static float MainGap => Compact ? 8 : 9;
+    internal static float MainBodyHeight => Compact ? 266 : 284;
+    internal static float StatusHeight => Compact ? 54 : 58;
     internal static float ControlHeight => Compact ? 32 : 40;
     internal static Vector4 Rgb(uint rgb) => new(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1);
 
@@ -106,13 +98,40 @@ internal static class DheaconPresentation
         dl.AddLine(origin+new Vector2(.25f,.50f)*size,origin+new Vector2(.55f,.50f)*size,MaterialCanvas.Color(MaterialTheme.Current.Colors.Background),size*.09f);
     }
 
-    internal static void Music(Vector2 origin, float size)
+    internal static void Inset(float minimumHeight, Action<float> draw)
     {
-        var dl = ImGui.GetWindowDrawList(); var ink = MaterialCanvas.Color(MaterialTheme.Current.Colors.Primary);
-        dl.AddLine(origin + new Vector2(.35f, .18f) * size, origin + new Vector2(.35f, .8f) * size, ink, size * .10f);
-        dl.AddLine(origin + new Vector2(.86f, .06f) * size, origin + new Vector2(.86f, .66f) * size, ink, size * .10f);
-        dl.AddLine(origin + new Vector2(.35f, .18f) * size, origin + new Vector2(.86f, .06f) * size, ink, size * .14f);
-        dl.AddCircleFilled(origin + new Vector2(.20f, .83f) * size, size * .16f, ink, 20);
-        dl.AddCircleFilled(origin + new Vector2(.71f, .69f) * size, size * .16f, ink, 20);
+        var scale = MaterialTheme.Metrics.Scale;
+        var start = ImGui.GetCursorScreenPos();
+        var width = ImGui.GetContentRegionAvail().X;
+        var inset = new Vector2(9, 5) * scale;
+        var drawing = ImGui.GetWindowDrawList();
+        drawing.ChannelsSplit(2);
+        drawing.ChannelsSetCurrent(1);
+        float height;
+        try
+        {
+            ImGui.SetCursorScreenPos(start + inset);
+            ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + Math.Max(1, width - inset.X * 2));
+            ImGui.BeginGroup();
+            try { draw(Math.Max(1, width - inset.X * 2)); }
+            finally { ImGui.EndGroup(); ImGui.PopTextWrapPos(); }
+            height = Math.Max(minimumHeight * scale, ImGui.GetItemRectMax().Y - start.Y + inset.Y);
+            var end = start + new Vector2(width, height);
+            drawing.ChannelsSetCurrent(0);
+            if (MaterialTheme.Current.IsGlassmorphism || MaterialTheme.Current.IsSpatial || MaterialTheme.Current.IsCyberpunk)
+                MaterialSkin.PanelFrame(start, end, inset: true);
+            else
+            {
+                var colors = MaterialTheme.Current.Colors;
+                drawing.AddRectFilled(start, end, MaterialCanvas.Color(colors.SurfaceContainerLowest), 7 * scale);
+                drawing.AddRect(start, end, MaterialCanvas.Color(colors.OutlineVariant), 7 * scale);
+            }
+        }
+        finally { drawing.ChannelsMerge(); }
+        ImGui.SetCursorScreenPos(start);
+        ImGui.Dummy(new Vector2(width, height));
     }
+
+    internal static void DimText(string text)
+        => MaterialText.TextColored(MaterialTheme.Current.Colors.OnSurfaceVariant, text);
 }

@@ -356,7 +356,8 @@ internal static class UiGui
     }
     internal static float IconButtonWidth(string original, string? display = null, MaterialIcon trailing = MaterialIcon.None)
         => MaterialText.Measure(display ?? UiText.T(original.Split("##", 2)[0])).X + (trailing == MaterialIcon.None ? 30 : 58) * MaterialTheme.Metrics.Scale
-            + 2 * MaterialControlMetrics.Measure(MaterialTheme.Metrics, ImGui.GetTextLineHeight(), MaterialControls.Context == MaterialControlContext.Dense ? MaterialControlContext.Dense : MaterialControlContext.Toolbar).NativePadding.X;
+            + 2 * (MaterialControls.Context == MaterialControlContext.Dense ? ImGui.GetStyle().FramePadding.X
+                : MaterialControlMetrics.Measure(MaterialTheme.Metrics, ImGui.GetTextLineHeight(), MaterialControlContext.Toolbar).NativePadding.X);
     internal static bool IconButton(string original, MaterialIcon icon, string? display = null, MaterialIcon trailing = MaterialIcon.None)
     {
         var s = MaterialTheme.Metrics.Scale;

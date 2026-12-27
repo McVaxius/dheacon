@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Numerics;
-using System.Reflection;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Windowing;
@@ -28,6 +27,8 @@ public sealed class MainWindow : Window, IDisposable
     {
         this.plugin = plugin;
         Flags |= ImGuiWindowFlags.HorizontalScrollbar;
+        Size = new Vector2(740, 446);
+        SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(560f, 430f), MaximumSize = new Vector2(1400f, 1200f) };
         TitleBarButtons.Add(new()
         {
@@ -59,8 +60,8 @@ public sealed class MainWindow : Window, IDisposable
         if (hostGeometryPushed)
         {
             style.WindowMenuButtonPosition = ImGuiDir.Right;
-            ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, (DheaconPresentation.Compact ? new Vector2(12, 4) : new Vector2(15)) * scale);
-            ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(contentFramePadding.X, Math.Max(0, ((DheaconPresentation.Compact ? 32 : 37) * scale - ImGui.GetFontSize()) * .5f)));
+            ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, (DheaconPresentation.Compact ? new Vector2(12, 8) : new Vector2(14, 9)) * scale);
+            ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(contentFramePadding.X, Math.Max(0, ((DheaconPresentation.Compact ? 30 : 33) * scale - ImGui.GetFontSize()) * .5f)));
         }
         UiGui.ReserveTitleSpace(this, MainTitle, 560);
         windowMotion.Prepare(this, reducedMotion: !plugin.Configuration.UiStylingEnabled, roundedCorners: plugin.Configuration.UiStylingEnabled);
@@ -91,113 +92,86 @@ public sealed class MainWindow : Window, IDisposable
         windowMotion.DrawChrome();
         using var bodyStyle = new MaterialStyleScope();
         bodyStyle.Style(ImGuiStyleVar.FramePadding, contentFramePadding);
-        var cfg = plugin.Configuration;
-        var s = MaterialTheme.Metrics.Scale;
-        var compact = DheaconPresentation.Compact;
-        var gap = DheaconPresentation.Gap * s;
-        var c = MaterialTheme.Current.Colors;
-        var material = MaterialTheme.Current.IsGlassmorphism || MaterialTheme.Current.IsSpatial || MaterialTheme.Current.IsCyberpunk;
+        var scale = MaterialTheme.Metrics.Scale;
         var nativeWindow = ImGuiP.GetCurrentWindow();
-        var start = ImGui.GetCursorScreenPos() + new Vector2(0, compact ? 8 * s : 0);
         var width = Math.Min(ImGui.GetContentRegionAvail().X,
             nativeWindow.Size.X - 2 * ImGui.GetStyle().WindowPadding.X - nativeWindow.ScrollbarSizes.X);
-        var iconMin = start + (compact ? new Vector2(12, 8) * s : Vector2.Zero);
-        if (MaterialTheme.Current.IsLcars)
-        {
-            ImGui.SetCursorScreenPos(start);
-            using (UiText.Font(compact ? UiFontRole.CompactTitle : UiFontRole.Title)) MaterialLcars.Header(PluginInfo.DisplayName);
-        }
-        else
-        {
-            DheaconPresentation.DrawPluginIcon(ImGui.GetWindowDrawList(), iconMin, iconMin + new Vector2((compact ? 42 : 44) * s));
-            ImGui.SetCursorScreenPos(start + new Vector2((compact ? 76 : 66) * s, 0));
-            using (UiText.Font(compact ? UiFontRole.CompactTitle : UiFontRole.Title)) MaterialText.Text(PluginInfo.DisplayName);
-        }
-        if (ImGui.IsItemHovered()) UiGui.SetTooltip(UiText.F("Command: {0} · v{1}", PluginInfo.Command, Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0.0"));
-        ImGui.SetCursorScreenPos(MaterialTheme.Current.IsLcars
-            ? new Vector2(start.X, ImGui.GetItemRectMax().Y + 4 * s)
-            : start + new Vector2((compact ? 76 : 66) * s, (compact ? 46 : 50) * s));
-        MaterialText.TextColored(c.OnSurfaceVariant, UiText.T("Text to speech for FFXIV (Dalamud plugin)"));
-        var subtitleBottom = ImGui.GetItemRectMax().Y;
-        var toggleHeight = (compact ? 22 : 24) * s;
-        float ToggleWidth(string label) => toggleHeight + ImGui.GetStyle().ItemInnerSpacing.X + MaterialText.Measure(UiText.T(label)).X;
-        var topWidth = UiGui.IconButtonWidth("Ko-fi", UiText.T("Support on Ko-fi"), MaterialIcon.ExternalLink);
-        var bottomWidth = ToggleWidth("Enabled") + ToggleWidth("DTR Bar") + UiGui.IconButtonWidth("Settings") + UiGui.IconButtonWidth("Status to chat") + ImGui.GetStyle().ItemSpacing.X * 3;
-        var rightWidth = Math.Max(topWidth, bottomWidth);
-        var leftWidth = (compact ? 76 : 66) * s + MaterialText.Measure(UiText.T("Text to speech for FFXIV (Dalamud plugin)")).X;
-        var right = !MaterialTheme.Current.IsLcars && width >= leftWidth + rightWidth + gap;
-        ImGui.SetCursorScreenPos(right ? start + new Vector2(width - topWidth, 0) : new Vector2(start.X, Math.Max(subtitleBottom + gap, start.Y + (compact ? 70 : 84) * s)));
-        if (UiGui.IconButton("Ko-fi", MaterialIcon.Heart, UiText.T("Support on Ko-fi"), MaterialIcon.ExternalLink))
-            Process.Start(new ProcessStartInfo { FileName = PluginInfo.SupportUrl, UseShellExecute = true });
-        var toolbarY = start.Y + Math.Max((compact ? 48 : 57) * s, ImGui.GetItemRectMax().Y - start.Y + ImGui.GetStyle().ItemSpacing.Y);
-        if (right) ImGui.SetCursorScreenPos(new Vector2(start.X + width - bottomWidth, toolbarY + (compact ? 7 : 8) * s));
-        using (var toggleStyle = new MaterialStyleScope())
-        {
-            toggleStyle.Style(ImGuiStyleVar.FramePadding, new Vector2(ImGui.GetStyle().FramePadding.X, Math.Max(0, (toggleHeight - ImGui.GetFontSize()) * .5f)));
-            var enabled = cfg.PluginEnabled;
-            if (UiGui.Checkbox("Enabled", ref enabled))
-            {
-                plugin.SetPluginEnabledFromUi(enabled);
-            }
-            UiGui.SameLineIfFits(ToggleWidth("DTR Bar"));
-            var dtr = cfg.DtrBarEnabled;
-            if (UiGui.Checkbox("DTR Bar", ref dtr)) { cfg.DtrBarEnabled = dtr; cfg.Save(); plugin.UpdateDtrBar(); }
-        }
-        UiGui.SameLineIfFits(UiGui.IconButtonWidth("Settings"));
-        if (right) ImGui.SetCursorPosY(toolbarY - ImGui.GetWindowPos().Y);
-        if (UiGui.IconButton("Settings", MaterialIcon.Settings)) plugin.ToggleConfigUi();
-        UiGui.SameLineIfFits(UiGui.IconButtonWidth("Status to chat"));
-        if (right) ImGui.SetCursorPosY(toolbarY - ImGui.GetWindowPos().Y);
-        if (UiGui.IconButton("Status to chat", MaterialIcon.Chat)) plugin.PrintStatus(GetModeStatus());
-        // Wrap translated toolbar groups before measuring the body. Never reset a saved user width.
-        var headerBottom = Math.Max(start.Y + (right ? DheaconPresentation.HeaderHeight + (compact ? 0 : 1) : (compact ? 148 : 170)) * s, ImGui.GetItemRectMax().Y + gap);
-        ImGui.SetCursorScreenPos(new Vector2(start.X, headerBottom));
+        var start = ImGui.GetCursorScreenPos();
+        var gap = DheaconPresentation.MainGap * scale;
+        DrawToolbar(start.X + width);
         ImGui.Separator();
-        var availableHeight = nativeWindow.Pos.Y + nativeWindow.Size.Y - nativeWindow.ScrollbarSizes.Y
-            - ImGui.GetStyle().WindowPadding.Y - ImGui.GetCursorScreenPos().Y - nativeWindow.Scroll.Y;
-        var footerGap = (compact ? 8 : DheaconPresentation.Gap) * s;
-        var footerHeight = MathF.Ceiling((compact ? 94 : 122) * s + footerGap + ImGui.GetStyle().ItemSpacing.Y) + 1;
-        var bodyHeight = Math.Max((compact ? 260 : 310) * s, availableHeight - footerHeight);
-        var sideBySide = width >= 700 * s;
-        var presetWidth = sideBySide ? MathF.Floor(width * (compact ? .354f : .3632f)) : width;
+
+        var availableHeight = nativeWindow.InnerRect.Max.Y - ImGui.GetStyle().WindowPadding.Y
+            - ImGui.GetCursorScreenPos().Y - nativeWindow.Scroll.Y;
+        var sideBySide = width >= 620 * scale;
+        var bodyHeight = sideBySide
+            ? Math.Max(DheaconPresentation.MainBodyHeight * scale, availableHeight - (DheaconPresentation.StatusHeight * scale + gap))
+            : DheaconPresentation.MainBodyHeight * scale;
+        var presetWidth = sideBySide ? MathF.Floor(width * (262f / 712f)) : width;
         var root = ImGuiP.GetCurrentWindow().ID;
-        DrawPresetList(new Vector2(presetWidth, sideBySide ? bodyHeight : 190 * s));
+        DrawPresetList(new Vector2(presetWidth, sideBySide ? bodyHeight : 182 * scale));
         if (sideBySide) ImGui.SameLine(0, gap);
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(compact ? 16 : 18) * s);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(12, 8) * scale);
         var speechPanelSize = new Vector2(sideBySide ? width - presetWidth - gap : width, bodyHeight);
-        var speechPanelStyle = new MaterialStyleScope();
-        if (material)
-        {
-            DheaconPresentation.Surface(ImGui.GetCursorScreenPos(), ImGui.GetCursorScreenPos() + speechPanelSize);
-            speechPanelStyle.Color(ImGuiCol.ChildBg, Vector4.Zero);
-            speechPanelStyle.Style(ImGuiStyleVar.ChildBorderSize, 0);
-        }
-        var speechPanelVisible = ImGui.BeginChild("##DheaconSpeechPanel", speechPanelSize, true, ImGuiWindowFlags.HorizontalScrollbar);
+        DheaconPresentation.Surface(ImGui.GetCursorScreenPos(), ImGui.GetCursorScreenPos() + speechPanelSize);
+        using var speechPanelStyle = new MaterialStyleScope();
+        speechPanelStyle.Color(ImGuiCol.ChildBg, Vector4.Zero);
+        var speechPanelVisible = ImGui.BeginChild("##DheaconSpeechPanel", speechPanelSize, false, ImGuiWindowFlags.AlwaysUseWindowPadding);
         try
         {
             if (speechPanelVisible)
             {
-            ImGuiP.PushOverrideID(root);
-            try { DrawStatusSafely(plugin.PresetService.ActivePreset.Mode == CommentaryMode.Dheacon ? DrawDheaconStatus : DrawReadingRoegadynStatus); }
-            finally { ImGui.PopID(); }
+                ImGuiP.PushOverrideID(root);
+                try { DrawStatusSafely(plugin.PresetService.ActivePreset.Mode == CommentaryMode.Dheacon ? DrawDheaconStatus : DrawReadingRoegadynStatus); }
+                finally { ImGui.PopID(); }
             }
         }
-        finally { ImGui.EndChild(); speechPanelStyle.Dispose(); ImGui.PopStyleVar(); }
-        ImGui.SetCursorScreenPos(new Vector2(start.X, ImGui.GetItemRectMax().Y + footerGap));
-        DrawStatusSafely(DrawStatusCards);
+        finally { ImGui.EndChild(); ImGui.PopStyleVar(); }
+        ImGui.SetCursorScreenPos(new Vector2(start.X, ImGui.GetItemRectMax().Y + gap));
+        DrawStatusSafely(() => DrawStatusCards(width, root));
+    }
+
+    private void DrawToolbar(float right)
+    {
+        var configuration = plugin.Configuration;
+        var scale = MaterialTheme.Metrics.Scale;
+        using var dense = MaterialControls.Push(MaterialControlContext.Dense);
+        using var controls = MaterialControls.Push(DheaconPresentation.Controls(DheaconPresentation.Compact ? 24 : 26) with { ItemSpacing = new Vector2(6, 5) * scale });
+        var enabled = configuration.PluginEnabled;
+        if (UiGui.Checkbox("Enabled", ref enabled)) plugin.SetPluginEnabledFromUi(enabled);
+        UiGui.SameLineIfFits(UiGui.CheckboxWidth("DTR Bar"));
+        var dtr = configuration.DtrBarEnabled;
+        if (UiGui.Checkbox("DTR Bar", ref dtr))
+        {
+            configuration.DtrBarEnabled = dtr;
+            configuration.Save();
+            plugin.UpdateDtrBar();
+        }
+        UiGui.SameLineIfFits(UiGui.ButtonWidth("Settings"));
+        if (UiGui.Button("Settings")) plugin.ToggleConfigUi();
+        UiGui.SameLineIfFits(UiGui.ButtonWidth("Status to chat"));
+        if (UiGui.Button("Status to chat")) plugin.PrintStatus(GetModeStatus());
+
+        var supportWidth = UiGui.IconButtonWidth("Ko-fi");
+        if (ImGui.GetItemRectMax().X + 6 * scale + supportWidth <= right)
+        {
+            ImGui.SameLine();
+            ImGui.SetCursorScreenPos(new Vector2(right - supportWidth, ImGui.GetCursorScreenPos().Y));
+        }
+        if (UiGui.IconButton("Ko-fi", MaterialIcon.Heart))
+            Process.Start(new ProcessStartInfo { FileName = PluginInfo.SupportUrl, UseShellExecute = true });
     }
 
     private void DrawPresetList(Vector2 size)
     {
         var origin = ImGui.GetCursorScreenPos(); var scale = MaterialTheme.Metrics.Scale;
         DheaconPresentation.Surface(origin, origin + size);
-        ImGui.SetCursorScreenPos(origin + new Vector2(16, 14) * scale);
+        ImGui.SetCursorScreenPos(origin + new Vector2(12, 7) * scale);
         Heading("Presets");
         var presets = plugin.PresetService.Presets.ToList();
         var active = plugin.PresetService.ActivePreset;
         // Keep the original child directly under Main, preserving its window and selectable roots.
-        var insetTop = DheaconPresentation.Compact ? 48f : 57f;
-        if (MaterialTheme.Current.IsLcars || MaterialTheme.Current.IsCyberpunk) insetTop = Math.Max(insetTop, (ImGui.GetItemRectMax().Y - origin.Y) / scale + 12);
+        var insetTop = Math.Max(36, (ImGui.GetItemRectMax().Y - origin.Y) / scale + 5);
         ImGui.SetCursorScreenPos(origin + new Vector2(10, insetTop) * scale);
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
         var listStyle = new MaterialStyleScope();
@@ -218,29 +192,39 @@ public sealed class MainWindow : Window, IDisposable
                 var suffix = preset.Protected ? "  [template]" : "  [user]";
                 var raw = $"{preset.Name}{suffix}##MainPreset-{preset.Id}";
                 var min = ImGui.GetCursorScreenPos();
-                var height = (DheaconPresentation.Compact ? 56 : 64) * MaterialTheme.Metrics.Scale;
-                var nameLabel = UiText.T(preset.Protected ? "[template]" : "[user]") + " " + preset.Name;
-                float nameWidth;
-                float nameHeight;
-                using (UiText.Font(UiFontRole.BodyStrong)) { var nameSize = MaterialText.Measure(nameLabel); nameWidth = nameSize.X; nameHeight = nameSize.Y; }
-                var descriptionSize = UiGui.ScaledTextSize(preset.Description, 14f / 16);
-                var descriptionY = MaterialText.RequiresShaping(nameLabel) ? Math.Max(37 * scale, 10 * scale + nameHeight + 3 * scale) : 37 * scale;
-                if (MaterialText.RequiresShaping(nameLabel) || MaterialText.RequiresShaping(preset.Description))
-                    height = Math.Max(height, descriptionY + descriptionSize.Y + 10 * scale);
-                var rowWidth = Math.Max(ImGui.GetContentRegionAvail().X, 74 * scale + Math.Max(nameWidth, descriptionSize.X));
-                if (material) MaterialSkin.PanelFrame(min, min + new Vector2(rowWidth, height), inset: true);
+                var height = (DheaconPresentation.Compact ? 38 : 40) * scale;
+                var nameLabel = preset.Name;
+                var description = UiText.T(preset.Protected ? "[template]" : "[user]") + "  " + preset.Description;
+                var c = MaterialTheme.Current.Colors;
+                var dl = ImGui.GetWindowDrawList();
+                using var rowSpacing = new MaterialStyleScope();
+                rowSpacing.Style(ImGuiStyleVar.ItemSpacing, new Vector2(ImGui.GetStyle().ItemSpacing.X, 5 * scale));
+                const float nameScale = 13f / 16;
+                const float descriptionScale = 11f / 16;
+                Vector2 nameSize;
+                using (UiText.Font(selected ? UiFontRole.BodyStrong : UiFontRole.Body)) nameSize = UiGui.ScaledTextSize(nameLabel, nameScale);
+                var descriptionSize = UiGui.ScaledTextSize(description, descriptionScale);
+                var descriptionY = Math.Max(21 * scale, 5 * scale + nameSize.Y);
+                height = Math.Max(height, descriptionY + descriptionSize.Y + 4 * scale);
+                var rowWidth = Math.Max(1, ImGui.GetContentRegionAvail().X);
+                var end = min + new Vector2(rowWidth, height);
+                if (material) MaterialSkin.PanelFrame(min, end, inset: true);
+                else
+                {
+                    dl.AddRectFilled(min, end, MaterialCanvas.Color(c.SurfaceContainer), 5 * scale);
+                    dl.AddRect(min, end, MaterialCanvas.Color(c.OutlineVariant), 5 * scale);
+                }
                 ImGui.PushStyleColor(ImGuiCol.Text, Vector4.Zero);
                 var clicked = ImGui.Selectable(raw, selected, ImGuiSelectableFlags.None, new Vector2(rowWidth, height));
                 ImGui.PopStyleColor();
-                var max = ImGui.GetItemRectMax(); var c = MaterialTheme.Current.Colors;
-                var dl = ImGui.GetWindowDrawList(); dl.PushClipRect(min, max, true);
+                var max = ImGui.GetItemRectMax();
+                dl.PushClipRect(min, new Vector2(end.X, max.Y), true);
                 try
                 {
-                if (selected) dl.AddRectFilled(min, new Vector2(min.X + 5 * scale, max.Y), MaterialCanvas.Color(c.Primary));
-                MaterialIcons.Draw(preset.Protected ? MaterialIcon.Document : MaterialIcon.Person, min + new Vector2(22, 13) * scale, 26 * scale, selected ? c.Primary : c.OnSurface);
-                using (UiText.Font(UiFontRole.BodyStrong))
-                    MaterialText.AddText(dl,ImGui.GetFont(), ImGui.GetFontSize(), min + new Vector2(68, 10) * scale, MaterialCanvas.Color(c.OnSurface), nameLabel);
-                MaterialText.AddText(dl,ImGui.GetFont(), ImGui.GetFontSize() * 14 / 16, min + new Vector2(68 * scale, descriptionY), MaterialCanvas.Color(c.OnSurfaceVariant), preset.Description);
+                    if (selected) dl.AddRect(min, end, MaterialCanvas.Color(c.Primary), 5 * scale);
+                    using (UiText.Font(selected ? UiFontRole.BodyStrong : UiFontRole.Body))
+                        MaterialText.AddText(dl, ImGui.GetFont(), ImGui.GetFontSize() * nameScale, min + new Vector2(9, 5) * scale, MaterialCanvas.Color(c.OnSurface), nameLabel);
+                    MaterialText.AddText(dl, ImGui.GetFont(), ImGui.GetFontSize() * descriptionScale, min + new Vector2(9 * scale, descriptionY), MaterialCanvas.Color(c.OnSurfaceVariant), description);
                 }
                 finally { dl.PopClipRect(); }
                 if (ImGui.IsItemHovered()) MaterialText.SetTooltip(preset.Name + "\n" + preset.Description);
@@ -258,16 +242,10 @@ public sealed class MainWindow : Window, IDisposable
 
     private static void Heading(string label)
     {
-        var originalScale = ImGuiP.GetCurrentWindow().FontWindowScale;
-        ImGui.SetWindowFontScale(originalScale * 22 / 16);
-        try
-        {
-            using (UiText.Font(UiFontRole.BodyStrong))
-                if (MaterialTheme.Current.IsLcars) MaterialLcars.PanelHeading(UiText.T(label), 1);
-                else if (MaterialTheme.Current.IsCyberpunk) MaterialSkin.Heading(UiText.T(label));
-                else UiGui.TextUnformatted(label);
-        }
-        finally { ImGui.SetWindowFontScale(originalScale); }
+        using var font = UiText.Font(UiFontRole.BodyStrong);
+        if (MaterialTheme.Current.IsLcars) MaterialLcars.PanelHeading(UiText.T(label), 1);
+        else if (MaterialTheme.Current.IsCyberpunk) MaterialSkin.Heading(UiText.T(label));
+        else UiGui.TextWrapped(label);
     }
 
     private void DrawDheaconStatus()
@@ -283,57 +261,104 @@ public sealed class MainWindow : Window, IDisposable
     private void DrawReadingRoegadynStatus()
     {
         var scale = MaterialTheme.Metrics.Scale;
-        ImGui.SetCursorPosY(ImGui.GetCursorPosY() - (DheaconPresentation.Compact ? 6 : 5) * scale);
-        var header = ImGui.GetCursorScreenPos();
+        var configuration = plugin.Configuration;
+        var colors = MaterialTheme.Current.Colors;
+        using var spacing = new MaterialStyleScope();
+        spacing.Style(ImGuiStyleVar.ItemSpacing, new Vector2(8, 6) * scale);
+        using var dense = MaterialControls.Push(MaterialControlContext.Dense);
+        using var controls = MaterialControls.Push(DheaconPresentation.Controls(DheaconPresentation.Compact ? 24 : 26) with { ItemSpacing = new Vector2(6, 5) * scale });
+        var right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+        ImGui.AlignTextToFramePadding();
         Heading("Spoken preset");
-        var buttonsWidth = UiGui.IconButtonWidth("Test speech") + UiGui.IconButtonWidth("Clear cache") + ImGui.GetStyle().ItemSpacing.X;
-        var window = ImGuiP.GetCurrentWindow();
-        var right = window.Pos.X + window.Size.X - window.ScrollbarSizes.X - ImGui.GetStyle().WindowPadding.X - window.Scroll.X;
-        var headingRight = ImGui.GetItemRectMax().X;
-        if (MaterialTheme.Current.IsCyberpunk)
-        {
-            using var headingFont = UiText.Font(UiFontRole.BodyStrong);
-            headingRight = header.X + Math.Max(256 * scale, UiGui.ScaledTextSize(UiText.T("Spoken preset"), 22f / 16).X + 42 * scale);
-        }
-        if (headingRight + ImGui.GetStyle().ItemSpacing.X + buttonsWidth <= right)
+        var testWidth = UiGui.IconButtonWidth("Test speech");
+        if (ImGui.GetItemRectMax().X + ImGui.GetStyle().ItemSpacing.X + testWidth <= right)
         {
             ImGui.SameLine();
-            ImGui.SetCursorScreenPos(new Vector2(right - buttonsWidth, header.Y - 2 * scale));
+            ImGui.SetCursorScreenPos(new Vector2(right - testWidth, ImGui.GetCursorScreenPos().Y));
         }
-        else UiGui.SameLineIfFits(buttonsWidth);
         if (UiGui.IconButton("Test speech", MaterialIcon.Play))
         {
             var queued = plugin.CommentaryTriggerService.SpeakManual();
             plugin.PrintStatus(queued ? "Speech queued." : plugin.CommentaryTriggerService.LastDecision);
         }
-        UiGui.SameLineIfFits(UiGui.IconButtonWidth("Clear cache"));
-        if (UiGui.IconButton("Clear cache", MaterialIcon.Delete))
-        {
-            try { var deleted = plugin.SpeechCacheService.ClearCache(); plugin.PrintStatus($"Cleared {deleted} cached speech WAV file(s)."); }
-            catch (Exception ex) { plugin.PrintStatus($"Failed to clear cache: {ex.Message}"); }
-        }
-        ImGui.Separator();
-        ImGui.SetCursorPosY(ImGui.GetCursorPosY() + (DheaconPresentation.Compact ? 4 : 12) * scale);
-        var cfg = plugin.Configuration;
-        var backend = cfg.TtsBackend switch { TtsBackend.PiperLocal => "Piper local", TtsBackend.LegacySapi => "Legacy SAPI", _ => "Modern Windows" };
-        Field("Speech backend", UiText.T(backend), "Text to speech engine (plugin setting)", false);
-        Field("Voice", UiText.VoiceLabel(plugin.SpeechCacheService.GetSelectedVoiceLabel()), "TTS voice (separate from UI language)", false);
-        Field("Trigger", UiText.T(plugin.CommentaryTriggerService.LastDecision), "Current trigger status");
-        Field("Queue", UiText.T(plugin.SpeechQueueService.IsBusy ? "Busy" : "Idle") + " · " + UiText.F("{0} pending", plugin.SpeechQueueService.PendingCount), "Number of pending utterances");
+
         var speech = plugin.SpeechQueueService;
         var text = string.IsNullOrWhiteSpace(speech.CurrentText) ? speech.LastText : speech.CurrentText;
-        Field("Current text", string.IsNullOrWhiteSpace(text) ? UiText.T("Waiting") : text, "Text currently in queue or being spoken");
         var category = string.IsNullOrWhiteSpace(speech.CurrentCategory) ? speech.LastCategory : speech.CurrentCategory;
         var reason = string.IsNullOrWhiteSpace(speech.CurrentReason) ? speech.LastReason : speech.CurrentReason;
-        Field("Speech context", string.IsNullOrWhiteSpace(category + reason) ? UiText.T("None") : UiText.T(category) + " " + UiText.CommentaryReason(category, reason), "Additional context for speech generation");
-        if (cfg.TtsBackend == TtsBackend.PiperLocal)
+        var context = string.IsNullOrWhiteSpace(category + reason) ? UiText.T("None") : UiText.T(category) + " " + UiText.CommentaryReason(category, reason);
+        var queue = UiText.T(speech.IsBusy ? "Busy" : "Idle") + " ? " + UiText.F("{0} pending", speech.PendingCount);
+        DheaconPresentation.Inset(97, width =>
         {
-            UiGui.TextWrapped(UiText.F("Piper runtime: {0}", UiText.T(GetLastPiperRuntimeStatus())));
-            UiGui.Text(UiText.F("Piper speed: {0:F2} · Sentence pause: {1:F2}s · Pitch: {2} st · Playback gain: {3}%", cfg.TtsPiperLengthScale, cfg.TtsPiperSentenceSilence, FormatPiperSemitones(cfg.TtsPiperPitchShiftSemitones), cfg.TtsOutputGainPercent));
+            var edge = ImGui.GetCursorScreenPos().X + width;
+            UiGui.TextColored(colors.OnSurfaceVariant, "Current text");
+            var badgeWidth = MaterialText.Measure(queue).X + 2 * MaterialTheme.Metrics.Gap;
+            if (ImGui.GetItemRectMax().X + ImGui.GetStyle().ItemSpacing.X + badgeWidth <= edge)
+            {
+                ImGui.SameLine();
+                ImGui.SetCursorScreenPos(new Vector2(edge - badgeWidth, ImGui.GetCursorScreenPos().Y));
+            }
+            MaterialStatus.Badge(queue, 5, colors.OnPrimaryContainer, colors.PrimaryContainer);
+            using (UiText.Font(UiFontRole.BodyStrong))
+                MaterialText.Text(string.IsNullOrWhiteSpace(text) ? UiText.T("Waiting") : text);
+            var trigger = UiText.T("Trigger") + " ? " + UiText.T(plugin.CommentaryTriggerService.LastDecision);
+            var detail = trigger + "     " + UiText.T("Speech context") + " ? " + context;
+            DheaconPresentation.DimText(detail);
+            if (!string.IsNullOrWhiteSpace(speech.LastError)) UiGui.TextWrapped(UiText.F("Queue error: {0}", speech.LastError));
+        });
+
+        var isPiper = configuration.TtsBackend == TtsBackend.PiperLocal;
+        var backend = configuration.TtsBackend switch { TtsBackend.PiperLocal => "Piper local", TtsBackend.LegacySapi => "Legacy SAPI", _ => "Modern Windows" };
+        var runtime = UiText.T(GetLastPiperRuntimeStatus());
+        var voice = UiText.VoiceLabel(plugin.SpeechCacheService.GetSelectedVoiceLabel());
+        DheaconPresentation.Inset(77, width =>
+        {
+            var backendStatus = isPiper ? UiText.T(backend) + " ? " + runtime : UiText.T(backend);
+            var split = width >= 350 * scale ? Math.Min(177 * scale, width * .45f) : 0;
+            var x = ImGui.GetCursorScreenPos().X;
+            ImGui.BeginGroup();
+            UiGui.TextColored(colors.OnSurfaceVariant, "Speech backend");
+            using (UiText.Font(UiFontRole.BodyStrong))
+            {
+                ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + (split > 0 ? split - 8 * scale : width));
+                try { MaterialText.Text(backendStatus); }
+                finally { ImGui.PopTextWrapPos(); }
+            }
+            ImGui.EndGroup();
+            if (split > 0)
+            {
+                ImGui.SameLine(0, 0);
+                ImGui.SetCursorScreenPos(new Vector2(x + split, ImGui.GetCursorScreenPos().Y));
+            }
+            ImGui.BeginGroup();
+            UiGui.TextColored(colors.OnSurfaceVariant, "Voice");
+            using (UiText.Font(UiFontRole.BodyStrong)) MaterialText.Text(voice);
+            ImGui.EndGroup();
+            DheaconPresentation.DimText(isPiper
+                ? UiText.F("Piper speed: {0:F2} ? Sentence pause: {1:F2}s ? Pitch: {2} st ? Playback gain: {3}%", configuration.TtsPiperLengthScale, configuration.TtsPiperSentenceSilence, FormatPiperSemitones(configuration.TtsPiperPitchShiftSemitones), configuration.TtsOutputGainPercent)
+                : UiText.F("Pitch: {0:F2} ? Output gain: {1}%", configuration.TtsPitch, configuration.TtsOutputGainPercent));
+        });
+        if (isPiper && DrawPiperDetailsHeader())
+        {
+            UiGui.TextWrapped(UiText.F("Piper runtime: {0}", runtime));
             UiGui.TextWrapped(UiText.F("Last Piper pitch shift: {0}", UiText.T(plugin.SpeechCacheService.LastPiperPitchShiftStatus)));
         }
-        else UiGui.Text(UiText.F("Pitch: {0:F2} · Output gain: {1}%", cfg.TtsPitch, cfg.TtsOutputGainPercent));
-        if (!string.IsNullOrWhiteSpace(speech.LastError)) UiGui.TextWrapped(UiText.F("Queue error: {0}", speech.LastError));
+    }
+
+    private static bool DrawPiperDetailsHeader()
+    {
+        const string label = "Piper runtime and last pitch shift";
+        var caption = UiText.T(label);
+        var drawing = ImGui.GetWindowDrawList();
+        var firstVertex = drawing.VtxBuffer.Size;
+        using var height = MaterialText.PushLineHeight(caption);
+        var open = ImGui.CollapsingHeader(label);
+        var min = ImGui.GetItemRectMin();
+        var max = ImGui.GetItemRectMax();
+        var text = min + new Vector2(ImGui.GetFontSize() + ImGui.GetStyle().FramePadding.X * 2, (max.Y - min.Y - MaterialText.Measure(caption).Y) * .5f);
+        MaterialText.ReplaceNativeCaption(drawing, firstVertex, ImGui.GetFont(), label, min, max, text, caption, ImGui.GetColorU32(ImGuiCol.Text));
+        if (ImGui.IsItemHovered()) MaterialText.SetTooltip(caption);
+        return open;
     }
 
     private static void Field(string label, string value, string? hint = null, bool outlined = true)
@@ -385,90 +410,92 @@ public sealed class MainWindow : Window, IDisposable
         finally { ImGui.SetWindowFontScale(originalScale); }
     }
 
-    private void DrawStatusCards()
+    private void DrawStatusCards(float width, uint root)
     {
-        var scale = MaterialTheme.Metrics.Scale; var nativeWindow = ImGuiP.GetCurrentWindow();
-        var width = Math.Min(ImGui.GetContentRegionAvail().X,
-            nativeWindow.Size.X - 2 * ImGui.GetStyle().WindowPadding.X - nativeWindow.ScrollbarSizes.X);
-        var gap = DheaconPresentation.Gap * scale;
-        float minimum;
-        using (UiText.Font(UiFontRole.BodyStrong)) minimum = new[] { "Follower status", "Cache status", "BGM status" }.Max(title => MaterialText.Measure(UiText.T(title)).X) * (DheaconPresentation.Compact ? 1 : 18f / 16) + 80 * scale + ImGui.GetStyle().WindowPadding.X * 2;
-        var columns = width >= Math.Max(760 * scale, minimum * 3 + gap * 2) ? 3 : 1;
-        var size = new Vector2((width - (columns - 1) * gap) / columns, (DheaconPresentation.Compact ? 94 : 122) * scale);
-        if (DheaconPresentation.Compact)
+        var scale = MaterialTheme.Metrics.Scale;
+        var gap = 9 * scale;
+        var cardHeight = DheaconPresentation.StatusHeight * scale;
+        var columns = width >= 620 * scale;
+        var size = new Vector2(columns ? (width - gap * 2) / 3 : width, cardHeight);
+        var origin = ImGui.GetCursorScreenPos();
+        DheaconPresentation.Surface(origin, origin + new Vector2(width, columns ? cardHeight : cardHeight * 3 + gap * 2));
+        for (var divider = 1; divider < 3; divider++)
         {
-            var origin = ImGui.GetCursorScreenPos();
-            DheaconPresentation.Surface(origin, origin + new Vector2(width, columns == 3 ? size.Y : size.Y * 3 + gap * 2));
-            for (var divider = 1; divider < 3; divider++)
-            {
-                var start = columns == 3 ? origin + new Vector2(divider * (size.X + gap) - gap * .5f, 12 * scale) : origin + new Vector2(12 * scale, divider * (size.Y + gap) - gap * .5f);
-                var end = columns == 3 ? new Vector2(start.X, origin.Y + size.Y - 12 * scale) : new Vector2(origin.X + width - 12 * scale, start.Y);
-                ImGui.GetWindowDrawList().AddLine(start, end, MaterialCanvas.Color(MaterialTheme.Current.Colors.OutlineVariant));
-            }
+            var start = columns ? origin + new Vector2(divider * (size.X + gap) - gap * .5f, 9 * scale)
+                : origin + new Vector2(12 * scale, divider * (size.Y + gap) - gap * .5f);
+            var end = columns ? new Vector2(start.X, origin.Y + size.Y - 9 * scale) : new Vector2(origin.X + width - 12 * scale, start.Y);
+            ImGui.GetWindowDrawList().AddLine(start, end, MaterialCanvas.Color(MaterialTheme.Current.Colors.OutlineVariant));
         }
-        StatusCard("Follower status", UiText.FollowerStatus(plugin.KranglerImaginaryFrenIpcClient.LastStatus), UiText.FollowerStatus(plugin.KranglerImaginaryFrenIpcClient.LastError), MaterialIcon.Person, size);
-        if (columns > 1) ImGui.SameLine(0, gap);
-        else ImGui.SetCursorScreenPos(new Vector2(ImGui.GetCursorScreenPos().X, ImGui.GetItemRectMax().Y + gap));
-        StatusCard("Cache status", UiText.F("{0:F1} MB", plugin.SpeechCacheService.GetCacheSizeMegabytes()), UiText.T(plugin.SpeechCacheService.LastStatus) + "\n" + plugin.Configuration.GetResolvedTtsCacheDirectory() + (string.IsNullOrWhiteSpace(plugin.SpeechCacheService.LastError) ? "" : "\n" + UiText.SpeechWarning(plugin.SpeechCacheService.LastError)), MaterialIcon.Database, size);
-        if (columns > 1) ImGui.SameLine(0, gap);
-        else ImGui.SetCursorScreenPos(new Vector2(ImGui.GetCursorScreenPos().X, ImGui.GetItemRectMax().Y + gap));
-        StatusCard("BGM status", UiText.T(plugin.BgmProbeService.Status), UiText.F("Current BGM ID: {0}", plugin.BgmProbeService.CurrentBgmId), MaterialIcon.None, size);
+
+        StatusCard("Follower status", UiText.FollowerStatus(plugin.KranglerImaginaryFrenIpcClient.LastStatus),
+            UiText.FollowerStatus(plugin.KranglerImaginaryFrenIpcClient.LastError), size, root);
+        NextCard();
+        var cache = plugin.SpeechCacheService;
+        var cacheDetail = UiText.T(cache.LastStatus) + "\n" + plugin.Configuration.GetResolvedTtsCacheDirectory();
+        if (!string.IsNullOrWhiteSpace(cache.LastError)) cacheDetail += "\n" + UiText.SpeechWarning(cache.LastError);
+        var clearCache = plugin.PresetService.ActivePreset.Mode != CommentaryMode.Dheacon;
+        StatusCard("Cache status", UiText.F("{0:F1} MB", cache.GetCacheSizeMegabytes()), cacheDetail, size, root, clearCache ? ClearCache : null);
+        NextCard();
+        StatusCard("BGM status", UiText.T(plugin.BgmProbeService.Status) + " ? " + UiText.F("Current BGM ID: {0}", plugin.BgmProbeService.CurrentBgmId), "", size, root);
+
+        void NextCard()
+        {
+            if (columns) ImGui.SameLine(0, gap);
+            else ImGui.SetCursorScreenPos(new Vector2(origin.X, ImGui.GetItemRectMax().Y + gap));
+        }
     }
 
-    private static void StatusCard(string title, string value, string detail, MaterialIcon icon, Vector2 size)
+    private static void StatusCard(string title, string value, string detail, Vector2 size, uint root, Action? clearCache = null)
     {
-        var material = MaterialTheme.Current.IsGlassmorphism || MaterialTheme.Current.IsSpatial || MaterialTheme.Current.IsCyberpunk;
-        using var cardStyle = new MaterialStyleScope();
-        if (DheaconPresentation.Compact || material) cardStyle.Color(ImGuiCol.ChildBg, Vector4.Zero);
-        if (material)
-        {
-            cardStyle.Style(ImGuiStyleVar.ChildBorderSize, 0);
-            if (!DheaconPresentation.Compact) DheaconPresentation.Surface(ImGui.GetCursorScreenPos(), ImGui.GetCursorScreenPos() + size);
-        }
-        var childVisible = ImGui.BeginChild("##Status-" + title, size, !DheaconPresentation.Compact, ImGuiWindowFlags.HorizontalScrollbar | ImGuiWindowFlags.AlwaysUseWindowPadding);
+        var scale = MaterialTheme.Metrics.Scale;
+        using var style = new MaterialStyleScope();
+        style.Color(ImGuiCol.ChildBg, Vector4.Zero);
+        style.Style(ImGuiStyleVar.WindowPadding, new Vector2(10, 7) * scale);
+        style.Style(ImGuiStyleVar.ItemSpacing, new Vector2(6, 2) * scale);
+        var visible = ImGui.BeginChild("##Status-" + title, size, false, ImGuiWindowFlags.AlwaysUseWindowPadding);
         try
         {
-        if (childVisible)
-        {
-            var start = ImGui.GetCursorScreenPos(); var scale = MaterialTheme.Metrics.Scale;
-            var insetX = (DheaconPresentation.Compact ? 12 : 8) * scale;
-            start += new Vector2(insetX, (DheaconPresentation.Compact ? 8 : 4) * scale);
-            var textOffset = (DheaconPresentation.Compact ? 67 : 70) * scale;
-            var nativeWindow = ImGuiP.GetCurrentWindow();
-            if (MaterialTheme.Current.IsCyberpunk)
+            if (!visible) return;
+            var start = ImGui.GetCursorScreenPos();
+            var width = ImGui.GetContentRegionAvail().X;
+            using var dense = MaterialControls.Push(MaterialControlContext.Dense);
+            using var controls = MaterialControls.Push(DheaconPresentation.Controls(26));
+            var buttonWidth = clearCache is null ? 0 : UiGui.ButtonWidth("Clear cache");
+            var wrap = buttonWidth <= width * .58f && buttonWidth > 0 ? width - buttonWidth - 8 * scale : width;
+            ImGui.BeginGroup();
+            ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + wrap);
+            try
             {
-                ImGui.SetCursorScreenPos(nativeWindow.Pos + new Vector2(ImGui.GetStyle().WindowPadding.X, scale) - nativeWindow.Scroll);
-                using (UiText.Font(UiFontRole.BodyStrong)) MaterialSkin.Heading(UiText.T(title), 1);
-                start.Y = Math.Max(start.Y, ImGui.GetItemRectMax().Y + 6 * scale);
+                MaterialText.TextColored(MaterialTheme.Current.Colors.OnSurfaceVariant, UiText.T(title));
+                using (UiText.Font(UiFontRole.BodyStrong)) MaterialText.Text(value);
             }
-            float WrapWidth(float leading = 0) => Math.Max(40 * scale, nativeWindow.Size.X - 2 * ImGui.GetStyle().WindowPadding.X
-                - nativeWindow.ScrollbarSizes.X - insetX - textOffset - leading);
-            if (icon == MaterialIcon.None) DheaconPresentation.Music(start, 34 * scale);
-            else if (icon == MaterialIcon.Person)
+            finally { ImGui.PopTextWrapPos(); }
+            ImGui.EndGroup();
+            if (!string.IsNullOrWhiteSpace(detail) && ImGui.IsItemHovered()) MaterialText.SetTooltip(detail);
+            if (clearCache is null) return;
+            if (wrap < width)
             {
-                MaterialIcons.Draw(icon, start + new Vector2(-6, 4) * scale, 22 * scale, MaterialTheme.Current.Colors.Primary);
-                MaterialIcons.Draw(icon, start + new Vector2(20, 4) * scale, 22 * scale, MaterialTheme.Current.Colors.Primary);
-                MaterialIcons.Draw(icon, start + new Vector2(4, 0) * scale, 30 * scale, MaterialTheme.Current.Colors.Primary);
+                ImGui.SameLine(0, 0);
+                ImGui.SetCursorScreenPos(start + new Vector2(width - buttonWidth, 5 * scale));
             }
-            else MaterialIcons.Draw(icon, start, 34 * scale, MaterialTheme.Current.Colors.Primary);
-            ImGui.SetCursorScreenPos(start + new Vector2(textOffset, 0));
-            if (!MaterialTheme.Current.IsCyberpunk)
+            ImGuiP.PushOverrideID(root);
+            try
             {
-                using (UiText.Font(UiFontRole.BodyStrong)) UiGui.TextUnformatted(title);
-                ImGui.SetCursorScreenPos(new Vector2(start.X + textOffset, Math.Max(start.Y + 27 * scale, ImGui.GetItemRectMax().Y + 4 * scale)));
+                if (UiGui.Button("Clear cache")) clearCache();
             }
-            var marker = ImGui.GetCursorScreenPos();
-            ImGui.GetWindowDrawList().AddCircleFilled(marker + new Vector2(7 * scale, ImGui.GetTextLineHeight() * .5f), 7 * scale,
-                MaterialCanvas.Color(MaterialColor.Layer(MaterialTheme.Current.Colors.OnSurfaceVariant, MaterialTheme.Current.Colors.Surface, .35f)), 20);
-            ImGui.Dummy(new Vector2(14 * scale, ImGui.GetTextLineHeight())); ImGui.SameLine(0, 8 * scale);
-            ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + WrapWidth(22 * scale));
-            try { MaterialText.Text(value); } finally { ImGui.PopTextWrapPos(); }
-            ImGui.SetCursorScreenPos(new Vector2(start.X + textOffset, ImGui.GetCursorScreenPos().Y));
-            ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + WrapWidth());
-            try { MaterialText.TextColored(MaterialTheme.Current.Colors.OnSurfaceVariant, detail); } finally { ImGui.PopTextWrapPos(); }
-        }
+            finally { ImGui.PopID(); }
         }
         finally { ImGui.EndChild(); }
+    }
+
+    private void ClearCache()
+    {
+        try
+        {
+            var count = plugin.SpeechCacheService.ClearCache();
+            plugin.PrintStatus($"Cleared {count} cached speech WAV file(s).");
+        }
+        catch (Exception ex) { plugin.PrintStatus($"Failed to clear cache: {ex.Message}"); }
     }
 
     private void DrawStatusSafely(Action drawStatus)

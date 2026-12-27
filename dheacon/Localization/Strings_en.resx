@@ -2272,4 +2272,5 @@ Source: {1}</value>
   <data name="Pause backdrop for screenshots" xml:space="preserve"><value>Pause backdrop for screenshots</value></data>
   <data name="Highlight contrast" xml:space="preserve"><value>Highlight contrast</value></data>
   <data name="Makes controls and selection states more distinct." xml:space="preserve"><value>Makes controls and selection states more distinct.</value></data>
+  <data name="Piper runtime and last pitch shift" xml:space="preserve"><value>Piper runtime and last pitch shift</value></data>
 </root>
